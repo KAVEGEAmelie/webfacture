@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import api from '../services/api';
 import './Dashboard.css';
 import { Users, Package, FileText, Receipt } from 'lucide-react';
 
@@ -16,8 +17,13 @@ const Dashboard = () => {
     loadStats();
   }, []);
 
-  const loadStats = async () => {
-    const counts = await window.electronAPI.stats.getCounts();
+  const loadStats = () => {
+    const counts = {
+      clients: api.clients.getAll().length,
+      produits: api.produits.getAll().length,
+      proformas: api.proformas.getAll().length,
+      factures: api.factures.getAll().length
+    };
     setStats(counts);
   };
 

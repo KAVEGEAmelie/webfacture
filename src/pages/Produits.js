@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search } from 'lucide-react';
 import Modal from '../components/modals/Modal';
+import api from '../services/api';
 import './Clients.css';
 
 const Produits = () => {
@@ -19,8 +20,8 @@ const Produits = () => {
     loadProduits();
   }, []);
 
-  const loadProduits = async () => {
-    const data = await window.electronAPI.produits.getAll();
+  const loadProduits = () => {
+    const data = api.produits.getAll();
     setProduits(data);
   };
 
@@ -31,7 +32,7 @@ const Produits = () => {
     });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     
     const data = {
@@ -40,9 +41,9 @@ const Produits = () => {
     };
 
     if (editingProduit) {
-      await window.electronAPI.produits.update(editingProduit.id, data);
+      api.produits.update(editingProduit.id, data);
     } else {
-      await window.electronAPI.produits.create(data);
+      api.produits.create(data);
     }
     
     loadProduits();
@@ -60,9 +61,9 @@ const Produits = () => {
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer ce produit ?')) {
-      await window.electronAPI.produits.delete(id);
+      api.produits.delete(id);
       loadProduits();
     }
   };

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Save } from 'lucide-react';
+import api from '../services/api';
 import './Clients.css';
 
 const Parametres = () => {
@@ -11,8 +12,8 @@ const Parametres = () => {
     loadParametres();
   }, []);
 
-  const loadParametres = async () => {
-    const params = await window.electronAPI.parametres.getAll();
+  const loadParametres = () => {
+    const params = api.parametres.getAll();
     setParametres(params);
   };
 
@@ -23,16 +24,13 @@ const Parametres = () => {
     });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     setIsSaving(true);
     setMessage('');
 
     try {
-      // Sauvegarder tous les paramètres
-      for (const [key, value] of Object.entries(parametres)) {
-        await window.electronAPI.parametres.update(key, value);
-      }
+      api.parametres.update(parametres);
       
       setMessage('Paramètres enregistrés avec succès');
       setTimeout(() => setMessage(''), 3000);

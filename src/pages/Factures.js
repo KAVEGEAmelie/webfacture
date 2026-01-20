@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Eye, Trash2, FileCheck, Truck, Printer, Download } from 'lucide-react';
 import Modal from '../components/modals/Modal';
 import { generateFacturePDF } from '../utils/pdfGenerator';
+import api from '../services/api';
 import './Clients.css';
 import './Proformas.css';
 import { useNavigate } from 'react-router-dom';
@@ -19,20 +20,28 @@ const Factures = () => {
     loadData();
   }, []);
 
-  const loadData = async () => {
-    const [facturesData, proformasData, parametresData] = await Promise.all([
-      window.electronAPI.factures.getAll(),
-      window.electronAPI.proformas.getAll(),
-      window.electronAPI.parametres.getAll()
-    ]);
+  const loadData = () => {
+    const facturesData = api.factures.getAll();
+    const proformasData = api.proformas.getAll();
+    const parametresData = api.parametres.getAll();
+    
     setFactures(facturesData);
     setProformas(proformasData.filter(p => p.statut === 'en_attente'));
     setParametres(parametresData);
   };
 
-  const handleConvertProforma = async (proformaId) => {
+  const handleConvertProforma = (proformaId) => {
     try {
-      await window.electronAPI.factures.createFromProforma(proformaId);
+      const proforma = api.proformas.getById(proformaId);
+      const factureData = {
+        ...proforma,
+        numero: `FAC-${Date.now()}`,
+        proforma_id: proformaId
+      };
+      delete factureData.id;
+      api.factures.create(factureData);
+      api.proformas.update(proformaId, { statut: 'facturee' });
+      
       alert('Facture créée avec succès !');
       loadData();
       setConvertModalOpen(false);
@@ -41,36 +50,48 @@ const Factures = () => {
     }
   };
 
-  const handleView = async (facture) => {
-    const fullFacture = await window.electronAPI.factures.getById(facture.id);
+  const handleView = (facture) => {
+    const fullFacture = api.factures.getById(facture.id);
     setSelectedFacture(fullFacture);
     setViewModalOpen(true);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette facture ?')) {
-      await window.electronAPI.factures.delete(id);
+      api.factures.delete(id);
       loadData();
     }
   };
 
-  const handlePrint = async (facture) => {
-    const fullFacture = await window.electronAPI.factures.getById(facture.id);
-    const doc = await generateFacturePDF(fullFacture, parametres);
+  const handlePrint = (facture) => {
+    const fullFacture = api.factures.getById(facture.id);
+    const doc = generateFacturePDF(fullFacture, parametres);
     doc.autoPrint();
     window.open(doc.output('bloburl'), '_blank');
   };
 
-  const handleExport = async (facture) => {
-    const fullFacture = await window.electronAPI.factures.getById(facture.id);
-    const doc = await generateFacturePDF(fullFacture, parametres);
+  const handleExport = (facture) => {
+    const fullFacture = api.factures.getById(facture.id);
+    const doc = generateFacturePDF(fullFacture, parametres);
     doc.save(`Facture_${fullFacture.numero.replace(/\//g, '-')}.pdf`);
   };
 
-  const handleCreateBordereau = async (factureId) => {
+  const handleCreateBordereau = (factureId) => {
     if (window.confirm('Créer un bordereau de livraison pour cette facture ?')) {
       try {
-        await window.electronAPI.bordereaux.createFromFacture(factureId);
+        const facture = api.factures.getById(factureId);
+        const bordereauData = {
+          numero: `BL-${Date.now()}`,
+          date: new Date().toISOString().split('T')[0],
+          client_id: facture.client_id,
+          facture_id: factureId,
+          lignes: facture.lignes,
+          total_ht: facture.total_ht,
+          tva: facture.tva,
+          total_ttc: facture.total_ttc
+        };
+        api.bordereaux.create(bordereauData);
+        
         alert('Bordereau créé avec succès !');
         navigate('/bordereaux');
       } catch (error) {

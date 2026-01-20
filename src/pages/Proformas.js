@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Eye, Trash2, FileText, DollarSign, Printer, Download, PackagePlus } from 'lucide-react';
 import Modal from '../components/modals/Modal';
 import { generateProformaPDF } from '../utils/pdfGenerator';
+import api from '../services/api';
 import './Clients.css';
 import './Proformas.css';
 
@@ -34,13 +35,12 @@ const Proformas = () => {
     loadData();
   }, []);
 
-  const loadData = async () => {
-    const [proformasData, clientsData, produitsData, parametresData] = await Promise.all([
-      window.electronAPI.proformas.getAll(),
-      window.electronAPI.clients.getAll(),
-      window.electronAPI.produits.getAll(),
-      window.electronAPI.parametres.getAll()
-    ]);
+  const loadData = () => {
+    const proformasData = api.proformas.getAll();
+    const clientsData = api.clients.getAll();
+    const produitsData = api.produits.getAll();
+    const parametresData = api.parametres.getAll();
+    
     setProformas(proformasData);
     setClients(clientsData);
     setProduits(produitsData);
@@ -130,31 +130,31 @@ const Proformas = () => {
       }))
     };
 
-    await window.electronAPI.proformas.create(data);
+    api.proformas.create(data);
     loadData();
     closeModal();
   };
 
-  const handleView = async (proforma) => {
-    const fullProforma = await window.electronAPI.proformas.getById(proforma.id);
+  const handleView = (proforma) => {
+    const fullProforma = api.proformas.getById(proforma.id);
     setSelectedProforma(fullProforma);
     setViewModalOpen(true);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette proforma ?')) {
-      await window.electronAPI.proformas.delete(id);
+      api.proformas.delete(id);
       loadData();
     }
   };
 
-  const handleAddProduct = async (e) => {
+  const handleAddProduct = (e) => {
     e.preventDefault();
-    await window.electronAPI.produits.create({
+    api.produits.create({
       ...newProduct,
       prix_unitaire: parseFloat(newProduct.prix_unitaire)
     });
-    await loadData();
+    loadData();
     setNewProduct({
       designation: '',
       prix_unitaire: '',
@@ -164,16 +164,16 @@ const Proformas = () => {
     setAddProductModalOpen(false);
   };
 
-  const handlePrint = async (proforma) => {
-    const fullProforma = await window.electronAPI.proformas.getById(proforma.id);
-    const doc = await generateProformaPDF(fullProforma, parametres);
+  const handlePrint = (proforma) => {
+    const fullProforma = api.proformas.getById(proforma.id);
+    const doc = generateProformaPDF(fullProforma, parametres);
     doc.autoPrint();
     window.open(doc.output('bloburl'), '_blank');
   };
 
-  const handleExport = async (proforma) => {
-    const fullProforma = await window.electronAPI.proformas.getById(proforma.id);
-    const doc = await generateProformaPDF(fullProforma, parametres);
+  const handleExport = (proforma) => {
+    const fullProforma = api.proformas.getById(proforma.id);
+    const doc = generateProformaPDF(fullProforma, parametres);
     doc.save(`Proforma_${fullProforma.numero.replace(/\//g, '-')}.pdf`);
   };
 

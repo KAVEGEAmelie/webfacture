@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Eye, Trash2, Printer, Download } from 'lucide-react';
 import Modal from '../components/modals/Modal';
 import { generateBordereauPDF } from '../utils/pdfGenerator';
+import api from '../services/api';
 import './Clients.css';
 import './Proformas.css';
 
@@ -15,38 +16,37 @@ const Bordereaux = () => {
     loadData();
   }, []);
 
-  const loadData = async () => {
-    const [bordereauxData, parametresData] = await Promise.all([
-      window.electronAPI.bordereaux.getAll(),
-      window.electronAPI.parametres.getAll()
-    ]);
+  const loadData = () => {
+    const bordereauxData = api.bordereaux.getAll();
+    const parametresData = api.parametres.getAll();
+    
     setBordereaux(bordereauxData);
     setParametres(parametresData);
   };
 
-  const handleView = async (bordereau) => {
-    const fullBordereau = await window.electronAPI.bordereaux.getById(bordereau.id);
+  const handleView = (bordereau) => {
+    const fullBordereau = api.bordereaux.getById(bordereau.id);
     setSelectedBordereau(fullBordereau);
     setViewModalOpen(true);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer ce bordereau ?')) {
-      await window.electronAPI.bordereaux.delete(id);
+      api.bordereaux.delete(id);
       loadData();
     }
   };
 
-  const handlePrint = async (bordereau) => {
-    const fullBordereau = await window.electronAPI.bordereaux.getById(bordereau.id);
-    const doc = await generateBordereauPDF(fullBordereau, parametres);
+  const handlePrint = (bordereau) => {
+    const fullBordereau = api.bordereaux.getById(bordereau.id);
+    const doc = generateBordereauPDF(fullBordereau, parametres);
     doc.autoPrint();
     window.open(doc.output('bloburl'), '_blank');
   };
 
-  const handleExport = async (bordereau) => {
-    const fullBordereau = await window.electronAPI.bordereaux.getById(bordereau.id);
-    const doc = await generateBordereauPDF(fullBordereau, parametres);
+  const handleExport = (bordereau) => {
+    const fullBordereau = api.bordereaux.getById(bordereau.id);
+    const doc = generateBordereauPDF(fullBordereau, parametres);
     doc.save(`Bordereau_${fullBordereau.numero.replace(/\//g, '-')}.pdf`);
   };
 

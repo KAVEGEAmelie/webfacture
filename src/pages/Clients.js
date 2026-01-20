@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search } from 'lucide-react';
 import Modal from '../components/modals/Modal';
+import { clientsAPI } from '../services/localStorageAPI';
 import './Clients.css';
 
 const Clients = () => {
@@ -21,8 +22,8 @@ const Clients = () => {
     loadClients();
   }, []);
 
-  const loadClients = async () => {
-    const data = await window.electronAPI.clients.getAll();
+  const loadClients = () => {
+    const data = clientsAPI.getAll();
     setClients(data);
   };
 
@@ -33,13 +34,13 @@ const Clients = () => {
     });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     
     if (editingClient) {
-      await window.electronAPI.clients.update(editingClient.id, formData);
+      clientsAPI.update(editingClient.id, formData);
     } else {
-      await window.electronAPI.clients.create(formData);
+      clientsAPI.create(formData);
     }
     
     loadClients();
@@ -58,9 +59,9 @@ const Clients = () => {
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer ce client ?')) {
-      await window.electronAPI.clients.delete(id);
+      clientsAPI.delete(id);
       loadClients();
     }
   };
