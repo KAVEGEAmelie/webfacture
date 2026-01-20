@@ -1,5 +1,7 @@
 // API Serverless pour la gestion des clients
-import { sql } from '@vercel/postgres';
+import { neon } from '@neondatabase/serverless';
+
+const sql = neon(process.env.DATABASE_URL);
 
 export default async function handler(req, res) {
   const { method } = req;
